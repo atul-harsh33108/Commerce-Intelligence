@@ -225,7 +225,7 @@
     {
       "id": 8,
       "type": "timeseries",
-      "title": "JVM heap used",
+      "title": "Go heap in use",
       "gridPos": {
         "x": 0,
         "y": 22,
@@ -238,7 +238,7 @@
       },
       "targets": [
         {
-          "expr": "sum by (service) (jvm_memory_used_bytes{area=\"heap\"})",
+          "expr": "sum by (service) (go_memstats_heap_inuse_bytes)",
           "legendFormat": "{{service}}",
           "refId": "A",
           "format": "time_series"
@@ -249,12 +249,13 @@
           "unit": "bytes"
         },
         "overrides": []
-      }
+      },
+      "description": "Go runtime heap memory in use per service (from Prometheus Go collector)."
     },
     {
       "id": 9,
       "type": "timeseries",
-      "title": "HikariCP connections in use",
+      "title": "DB pool connections in use",
       "gridPos": {
         "x": 12,
         "y": 22,
@@ -267,7 +268,7 @@
       },
       "targets": [
         {
-          "expr": "sum by (service) (hikaricp_connections_active)",
+          "expr": "sum by (service) (db_pool_connections_in_use)",
           "legendFormat": "{{service}}",
           "refId": "A",
           "format": "time_series"
@@ -277,7 +278,7 @@
         "defaults": {},
         "overrides": []
       },
-      "description": "Against a pool of 10 per service. Saturation here looks exactly like 'the database is slow' from the outside and is neither the database nor slow."
+      "description": "Active PostgreSQL connections from sql.DB.Stats().InUse across the 5 database-backed Go services."
     }
   ]
 }

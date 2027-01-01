@@ -15,7 +15,7 @@ metadata:
 # copy that will drift the first time somebody edits the original:
 #
 #   kubectl create configmap config-repo \
-#     --from-file=ecommerce-platform/config-repo/ \
+#     --from-file=ecommerce-platform-go/config-repo/ \
 #     --dry-run=client -o yaml > k8s/base/configmap-generated.yaml
 #
 # Kustomize's configMapGenerator does the same thing and also appends a content hash to the name,
@@ -30,7 +30,7 @@ metadata:
       Placeholder. Generate the real one with the kubectl command above; it is not committed because
       a stale copy of the config repo is worse than no copy.
 data:
-  README: "generated at deploy time from ecommerce-platform/config-repo/"
+  README: "generated at deploy time from ecommerce-platform-go/config-repo/"
 ---
 # Default-deny, then allow what the architecture actually needs.
 #
@@ -70,6 +70,14 @@ spec:
         - namespaceSelector:
             matchLabels: { name: monitoring }
       ports:
+        - { protocol: TCP, port: 8081 }
+        - { protocol: TCP, port: 8082 }
+        - { protocol: TCP, port: 8083 }
+        - { protocol: TCP, port: 8084 }
+        - { protocol: TCP, port: 8085 }
+        - { protocol: TCP, port: 8086 }
+        - { protocol: TCP, port: 8761 }
+        - { protocol: TCP, port: 8888 }
         - { protocol: TCP, port: 9090 }
 ---
 # The one door. Only the gateway has an Ingress; the other eight Services are ClusterIP with no

@@ -40,20 +40,16 @@ COMPOSE=(docker compose -f docker-compose.yml -f deploy/docker-compose.ec2.yml)
 PROFILES=(--profile apps --profile observability)
 
 # ---------------------------------------------------------------------------------------------
-echo "==> building the service jars"
-# -DskipTests, and the tests are not being skipped so much as run elsewhere. They need Docker for
-# Testcontainers and about four minutes; CI runs them on every push, which is the right place for a
-# gate that answers "is this commit good" rather than "is this host good".
-(cd ecommerce-platform && ./mvnw -B -q -DskipTests package)
-
 echo "==> building images"
+# ecommerce-platform-go/Dockerfile compiles each Go binary inside a multi-stage build directly
+# in Docker, so no host-side build step is needed beforehand.
 "${COMPOSE[@]}" "${PROFILES[@]}" build
 
 # ---------------------------------------------------------------------------------------------
 echo "==> starting infrastructure"
 # Infrastructure first and separately, because the services' healthchecks depend on it and a
-# simultaneous start means nine JVMs competing for CPU with Elasticsearch's own startup. On four
-# vCPUs that turns a 40-second boot into several minutes of thrash — the exact failure mode that
+# simultaneous start means nine Go services competing for CPU with Elasticsearch's own startup. On
+# four vCPUs that turns a 40-second boot into several minutes of thrash — the exact failure mode that
 # stops the other project on this host from ever becoming ready.
 "${COMPOSE[@]}" up -d
 echo "==> waiting for infrastructure to report healthy"

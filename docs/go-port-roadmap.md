@@ -4,7 +4,7 @@ Phased, multi-agent execution plan for porting all 9 services from `ecommerce-pl
 Java reference) to `ecommerce-platform-go/` (new primary Go runtime), using the local Docker Engine
 for verification at every milestone.
 
-> **Current status:** **Phases 0–3 COMPLETE** — all 9 Go services built, live-integration-tested, race-tested in Docker, image-built, and verified end-to-end across both happy-path (`PENDING → CONFIRMED`) and compensation (`PENDING → AWAITING_PAYMENT → CANCELED`) sagas. Next: Phase 4 (Compose, `dev-stack.ps1`, CI, K8s, Deploy, Grafana panels 8–9).
+> **Current status:** **Phases 0–4 COMPLETE** — all 9 Go services built, tested, image-built via `docker compose --profile apps build`, and all runtime/CI/K8s/deploy/observability configs switched over and validated (`docker compose config --quiet`, `kubeconform -strict`: 44/44 valid). Next: Phase 5 (full end-to-end Python verification suite & CDC/Zipkin/Grafana check).
 
 ### Measured Results (Phases 0–3, 2027-01-01)
 

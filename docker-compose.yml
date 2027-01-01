@@ -453,14 +453,15 @@ services:
   # -----------------------------------------------------------------------------------------------
 
   # -----------------------------------------------------------------------------------------------
-  # THE JAVA SERVICES.  `docker compose --profile apps up -d`
+  # THE GO SERVICES.  `docker compose --profile apps up -d --build`
   #
-  # Requires the jars: `cd ecommerce-platform && ./mvnw -DskipTests package` first. See the comment
-  # at the top of ecommerce-platform/Dockerfile for why the build is not inside the image.
+  # Built via the Go 1.27 multi-stage Docker build from `./ecommerce-platform-go` (no external
+  # `./mvnw package` step needed). The original Java implementation remains frozen in
+  # `./ecommerce-platform` as a read-only reference and rollback baseline.
   #
   # ONE CODE BASE, TWO ENVIRONMENTS, and the difference between them is entirely the environment
   # variables below. Nothing here is a second copy of anything: every address the services need is
-  # already `${VAR:localhost-default}` in config-repo, so running as a host JVM
+  # already `${VAR:localhost-default}` in config-repo, so running as a host binary
   # (scripts/dev-stack.ps1) and running as a container differ only in what those variables resolve
   # to. That property is worth more than it looks - it is the thing that makes a Kubernetes
   # deployment a ConfigMap rather than a fork.
@@ -472,7 +473,7 @@ services:
 
   config-server:
     build:
-      context: ./ecommerce-platform
+      context: ./ecommerce-platform-go
       args: { MODULE: config-server }
     image: ecommerce/config-server:local
     container_name: ecommerce-config-server
@@ -491,18 +492,18 @@ services:
       # In Kubernetes this bind mount is a ConfigMap and the rest is identical. That equivalence is
       # the reason the `git` profile also exists and is documented: on a real cluster the repository
       # is the source of truth and this mount is the local stand-in for it.
-      - ./ecommerce-platform/config-repo:/config-repo:ro
+      - ./ecommerce-platform-go/config-repo:/config-repo:ro
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8888/actuator/health"]
-      interval: 10s
+      interval: 5s
       timeout: 5s
-      retries: 30
-      start_period: 40s
-    deploy: { resources: { limits: { memory: 768M } } }
+      retries: 20
+      start_period: 10s
+    deploy: { resources: { limits: { memory: 192M } } }
 
   discovery-server:
     build:
-      context: ./ecommerce-platform
+      context: ./ecommerce-platform-go
       args: { MODULE: discovery-server }
     image: ecommerce/discovery-server:local
     container_name: ecommerce-discovery-server
@@ -520,15 +521,15 @@ services:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8761/actuator/health"]
-      interval: 10s
+      interval: 5s
       timeout: 5s
-      retries: 30
-      start_period: 40s
-    deploy: { resources: { limits: { memory: 768M } } }
+      retries: 20
+      start_period: 10s
+    deploy: { resources: { limits: { memory: 192M } } }
 
   api-gateway:
     build:
-      context: ./ecommerce-platform
+      context: ./ecommerce-platform-go
       args: { MODULE: api-gateway }
     image: ecommerce/api-gateway:local
     container_name: ecommerce-api-gateway
@@ -551,15 +552,15 @@ services:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:9090/actuator/health"]
-      interval: 10s
+      interval: 5s
       timeout: 5s
-      retries: 30
-      start_period: 40s
-    deploy: { resources: { limits: { memory: 768M } } }
+      retries: 20
+      start_period: 10s
+    deploy: { resources: { limits: { memory: 192M } } }
 
   user-service:
     build:
-      context: ./ecommerce-platform
+      context: ./ecommerce-platform-go
       args: { MODULE: user-service }
     image: ecommerce/user-service:local
     container_name: ecommerce-user-service
@@ -582,15 +583,15 @@ services:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8081/actuator/health"]
-      interval: 10s
+      interval: 5s
       timeout: 5s
-      retries: 30
-      start_period: 40s
-    deploy: { resources: { limits: { memory: 768M } } }
+      retries: 20
+      start_period: 10s
+    deploy: { resources: { limits: { memory: 192M } } }
 
   catalog-service:
     build:
-      context: ./ecommerce-platform
+      context: ./ecommerce-platform-go
       args: { MODULE: catalog-service }
     image: ecommerce/catalog-service:local
     container_name: ecommerce-catalog-service
@@ -617,15 +618,15 @@ services:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8082/actuator/health"]
-      interval: 10s
+      interval: 5s
       timeout: 5s
-      retries: 30
-      start_period: 40s
-    deploy: { resources: { limits: { memory: 768M } } }
+      retries: 20
+      start_period: 10s
+    deploy: { resources: { limits: { memory: 256M } } }
 
   inventory-service:
     build:
-      context: ./ecommerce-platform
+      context: ./ecommerce-platform-go
       args: { MODULE: inventory-service }
     image: ecommerce/inventory-service:local
     container_name: ecommerce-inventory-service
@@ -650,15 +651,15 @@ services:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8083/actuator/health"]
-      interval: 10s
+      interval: 5s
       timeout: 5s
-      retries: 30
-      start_period: 40s
-    deploy: { resources: { limits: { memory: 768M } } }
+      retries: 20
+      start_period: 10s
+    deploy: { resources: { limits: { memory: 192M } } }
 
   order-service:
     build:
-      context: ./ecommerce-platform
+      context: ./ecommerce-platform-go
       args: { MODULE: order-service }
     image: ecommerce/order-service:local
     container_name: ecommerce-order-service
@@ -683,15 +684,15 @@ services:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8084/actuator/health"]
-      interval: 10s
+      interval: 5s
       timeout: 5s
-      retries: 30
-      start_period: 40s
-    deploy: { resources: { limits: { memory: 768M } } }
+      retries: 20
+      start_period: 10s
+    deploy: { resources: { limits: { memory: 256M } } }
 
   payment-service:
     build:
-      context: ./ecommerce-platform
+      context: ./ecommerce-platform-go
       args: { MODULE: payment-service }
     image: ecommerce/payment-service:local
     container_name: ecommerce-payment-service
@@ -727,15 +728,15 @@ services:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8085/actuator/health"]
-      interval: 10s
+      interval: 5s
       timeout: 5s
-      retries: 30
-      start_period: 40s
-    deploy: { resources: { limits: { memory: 768M } } }
+      retries: 20
+      start_period: 10s
+    deploy: { resources: { limits: { memory: 192M } } }
 
   search-service:
     build:
-      context: ./ecommerce-platform
+      context: ./ecommerce-platform-go
       args: { MODULE: search-service }
     image: ecommerce/search-service:local
     container_name: ecommerce-search-service
@@ -760,11 +761,11 @@ services:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8086/actuator/health"]
-      interval: 10s
+      interval: 5s
       timeout: 5s
-      retries: 30
-      start_period: 40s
-    deploy: { resources: { limits: { memory: 768M } } }
+      retries: 20
+      start_period: 10s
+    deploy: { resources: { limits: { memory: 192M } } }
 
   # -----------------------------------------------------------------------------------------------
   # OBSERVABILITY (Step 13). `--profile observability`, so the default `docker compose up` stays the

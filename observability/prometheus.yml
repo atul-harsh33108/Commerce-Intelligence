@@ -6,8 +6,9 @@
 # you want its metrics. In Kubernetes this file becomes a ServiceMonitor selecting on a label, which
 # is discovery done by the thing that already owns lifecycle. On a laptop, a list is honest.
 #
-# `host.docker.internal` because the Java services are host JVMs started by scripts/dev-stack.ps1,
-# not containers. Prometheus is a container; it reaches them through the gateway host.
+# Targets use Docker Compose service DNS names because the Go services run as containers under
+# `docker compose --profile apps up -d`. When running host binaries via scripts/dev-stack.ps1
+# instead, switch these targets to `host.docker.internal:<port>`.
 
 global:
   scrape_interval: 10s
@@ -20,33 +21,33 @@ scrape_configs:
     metrics_path: /actuator/prometheus
     static_configs:
       - targets:
-          - host.docker.internal:8081
+          - user-service:8081
         labels: { service: user-service }
       - targets:
-          - host.docker.internal:8082
+          - catalog-service:8082
         labels: { service: catalog-service }
       - targets:
-          - host.docker.internal:8083
+          - inventory-service:8083
         labels: { service: inventory-service }
       - targets:
-          - host.docker.internal:8084
+          - order-service:8084
         labels: { service: order-service }
       - targets:
-          - host.docker.internal:8085
+          - payment-service:8085
         labels: { service: payment-service }
       - targets:
-          - host.docker.internal:8086
+          - search-service:8086
         labels: { service: search-service }
       # 9090, not 8080. The gateway serves actuator on a separate management port so that no route
       # through the edge can reach it - see the comment in config-repo/api-gateway.yml.
       - targets:
-          - host.docker.internal:9090
+          - api-gateway:9090
         labels: { service: api-gateway }
       - targets:
-          - host.docker.internal:8888
+          - config-server:8888
         labels: { service: config-server }
       - targets:
-          - host.docker.internal:8761
+          - discovery-server:8761
         labels: { service: discovery-server }
 
   - job_name: prometheus

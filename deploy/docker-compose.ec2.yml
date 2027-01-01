@@ -5,8 +5,8 @@
 #
 # An OVERLAY, not a second stack. Compose merges files left to right, so everything here is a delta
 # against the compose file that already runs locally — and that is the point the roadmap made for
-# Step 12: "one code base, two environments, Spring profiles and env vars only, never a second copy
-# of the code". A separate `docker-compose.prod.yml` containing all 27 services would be that second
+# Step 12: "one code base, two environments, config-repo profiles and env vars only, never a second
+# copy of the code". A separate `docker-compose.prod.yml` containing all 27 services would be that second
 # copy, and it would drift from the first the week after it was written.
 #
 # WHY THESE PARTICULAR PORTS. The host's security group allows exactly five inbound ports from one

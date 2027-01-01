@@ -17,8 +17,7 @@ spec:
     type: RollingUpdate
     rollingUpdate:
       # maxUnavailable 0: never give up capacity during a deploy. At replicas 2 the default of 25%
-      # rounds to 1, so half the service is gone while the replacement starts - and a Spring Boot pod
-      # takes about thirty seconds to start.
+      # rounds to 1, so half the service is gone while the replacement starts.
       maxUnavailable: 0
       maxSurge: 1
   template:
@@ -70,21 +69,21 @@ spec:
           resources:
             # Requests are what the scheduler packs against; limits are what the kernel enforces.
             #
-            # NO CPU LIMIT, deliberately. A CPU limit throttles at the cgroup period, and a JVM
-            # throttled mid-GC produces latency spikes indistinguishable from a slow dependency. The
-            # memory limit stays, because memory is not compressible - a container over it must die,
-            # and MaxRAMPercentage in the image sizes the heap from that same number.
-            requests: { cpu: 200m, memory: 512Mi }
-            limits: { memory: 768Mi }
+            # NO CPU LIMIT, deliberately. A CPU limit throttles at the cgroup period and can cause
+            # avoidable tail-latency spikes under burst load. The memory limit stays, because memory
+            # is not compressible - a container over it must die, and GOMEMLIMIT can be tuned to it.
+            requests: { cpu: 100m, memory: 64Mi }
+            limits: { memory: 192Mi }
           # THREE PROBES DOING THREE DIFFERENT JOBS. Pointing all of them at /actuator/health is the
           # classic mistake: that endpoint aggregates the datasource, so a database outage marks every
           # replica unhealthy and Kubernetes restarts all of them, repeatedly, for a problem no
           # restart can fix.
           startupProbe:
-            # Buys the JVM up to 150 s to start, without making the liveness probe lenient forever.
+            # Buys the Go static binary up to 30 s to connect to dependencies and become ready,
+            # without making the liveness probe lenient forever.
             httpGet: { path: /actuator/health/readiness, port: 8083 }
-            failureThreshold: 30
-            periodSeconds: 5
+            failureThreshold: 15
+            periodSeconds: 2
           livenessProbe:
             # "Is this process broken beyond recovery?" -> restart it. Deliberately does NOT consult
             # dependencies.
@@ -103,9 +102,8 @@ spec:
             readOnlyRootFilesystem: true
             capabilities: { drop: ["ALL"] }
           volumeMounts:
-            # readOnlyRootFilesystem means /tmp has to be supplied. The JVM writes perf
-            # data there and Tomcat writes multipart temp files; without it the container
-            # starts and then fails on the first upload.
+            # readOnlyRootFilesystem means /tmp has to be supplied for any temporary files written
+            # at runtime while keeping the Go binary's root filesystem immutable.
             - { name: tmp, mountPath: /tmp }
       volumes:
         - name: tmp
@@ -140,9 +138,8 @@ spec:
         target: { type: Utilization, averageUtilization: 70 }
   behavior:
     scaleDown:
-      # Five minutes of stability before scaling down. Without it a bursty workload scales down
-      # between bursts and pays a thirty-second JVM start on every one - flapping that costs more
-      # than the pod it saves.
+      # Five minutes of stability before scaling down. Without it a bursty workload churns pods
+      # between bursts even though Go static binaries start quickly.
       stabilizationWindowSeconds: 300
     scaleUp:
       stabilizationWindowSeconds: 30
