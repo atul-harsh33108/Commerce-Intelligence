@@ -4,7 +4,22 @@ Phased, multi-agent execution plan for porting all 9 services from `ecommerce-pl
 Java reference) to `ecommerce-platform-go/` (new primary Go runtime), using the local Docker Engine
 for verification at every milestone.
 
-> **Current status:** **Phases 0–4 COMPLETE** — all 9 Go services built, tested, image-built via `docker compose --profile apps build`, and all runtime/CI/K8s/deploy/observability configs switched over and validated (`docker compose config --quiet`, `kubeconform -strict`: 44/44 valid). Next: Phase 5 (full end-to-end Python verification suite & CDC/Zipkin/Grafana check).
+> **Current status:** **ALL PHASES (0–5) COMPLETE** — all 9 Go services built, race-tested, image-built, wired into Compose/CI/K8s/deploy/observability, and verified end-to-end against all 6 unmodified Python scripts, Debezium CDC, Prometheus (9/9 UP), Grafana (9/9 panels live), Zipkin (12 spans / 5 services), and `kubeconform -strict` (44/44 valid). See [measurements.md](measurements.md) and Decision **D20** in [decisions.md](decisions.md).
+
+### Phase 5 End-to-End Verification Results (2027-01-01, Synthetic Olist `489,960` Rows)
+
+| Check | Result | Key Metric |
+|---|---|---|
+| `docker compose --profile apps --profile observability up -d` | **21/21 healthy/UP** | Eureka `7/7`, Prometheus `9/9` |
+| `scripts/load_olist.py` (synthetic) + `create_admin.py` | **PASS** | `489,960` rows in `25.46 s` |
+| `scripts/smoke_test.py` | **18/18 PASS** | `1.3 s` |
+| `scripts/saga_demo.py` (happy path) | **PASS** | `POST` **`12 ms`**, `CONFIRMED` in **`880 ms`** |
+| `scripts/saga_demo.py --expect-fail` | **PASS** | `PENDING → AWAITING_PAYMENT → CANCELED`, stock restored |
+| `scripts/cache_benchmark.py` | **PASS** | Warm hit rate **`100.0%`**, DB xacts `367 → 13` (**96.5% removed**) |
+| `scripts/measure_search_lag.py --samples 5` | **PASS** | Median **`997 ms`** (steady-state `942–1051 ms`) |
+| `scripts/show_trace.py` | **PASS** | **12 spans / 5 services**, `order.key` present (`1478 ms`) |
+| Debezium CDC + `cdc_sink.py` + `measure_cdc_lag.py` | **PASS** | `dim_product=33,100`, `dim_customer=57,042`, `fact_order_items=50,879`; slots dropped cleanly |
+| Post-load RAM (all 9 Go services) | **`189.36 MiB` total** | `16.03–25.10 MiB` per service (vs `768 MiB` Java limits) |
 
 ### Measured Results (Phases 0–3, 2027-01-01)
 

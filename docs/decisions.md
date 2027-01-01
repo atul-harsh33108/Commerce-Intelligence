@@ -499,3 +499,41 @@ of the pattern stops being an argument and becomes a bar on a screen.
 
 The column is nullable and a null is not an error: an event appended outside any request — the
 catalogue reindex, a seed — legitimately has no trace to carry.
+
+
+---
+
+## D20 — Port the transactional core to Go 1.27 while keeping `ecommerce-platform/` frozen
+
+**Context:** On the local Docker Engine (`12 CPUs`, `~7.4 GiB` RAM), 9 Spring Boot 3.5 / Java 21 JVMs
+configured at `768 MiB` each (`6,912 MiB` combined limits) left minimal headroom alongside 5
+PostgreSQL containers, MySQL 8, Kafka, Redis, Elasticsearch, and observability.
+
+**Decision:** Build the Go 1.27 port in a new sibling workspace (`ecommerce-platform-go/`) and
+switch `docker-compose.yml`, `scripts/dev-stack.ps1`, `.github/workflows/ci.yml`, `k8s/base/`,
+`deploy/`, and `observability/` to it, while **leaving `ecommerce-platform/` completely untouched**
+as a read-only reference and rollback baseline.
+
+**Choices made:**
+
+1. **Retain all 9 services** (including lightweight Go equivalents of `config-server` `:8888` and
+   `discovery-server` `:8761`) so the architecture, ports, control-plane semantics, and external
+   verification scripts stay 100% unchanged.
+2. **Physical D2 isolation:** `go.work` links 9 independent `go.mod` modules with zero shared domain
+   library. Each service owns its own DTOs, event structs, JWT verifier, `ErrorResponse`, migrations,
+   and outbox implementation.
+3. **Framework-led Go stack:** Gin, GORM (with embedded exact `V1`–`V3` SQL migrations and raw SQL
+   for `FOR UPDATE SKIP LOCKED` / `ON CONFLICT DO NOTHING` / optimistic locking), `kafka-go`,
+   `go-redis/v9`, `go-elasticsearch/v8`, `golang-jwt/jwt/v5` (matching `jjwt` byte-length HMAC
+   algorithm selection), `shopspring/decimal` (unquoted JSON numbers), Prometheus `client_golang`, and
+   OpenTelemetry with Zipkin v2 exporter.
+4. **Drop-in wire compatibility:** Preserved exact REST routes, error envelopes, Redis `catalog::`
+   keys, Kafka topics/DLTs, PostgreSQL schemas for Debezium CDC, Prometheus metric names for Grafana
+   panels 1–7 (updating only JVM/HikariCP panels 8–9), and Zipkin span `http post /api/orders` +
+   `order.key`.
+
+**Measured payoff:** Total Docker image size for all 9 services is **`462.5 MB`** (`44.3–58.7 MB`
+each); total idle RAM is **`137.24 MiB`** (post-load **`189.36 MiB`**); `POST /api/orders` latency
+dropped to **`12 ms`** and the happy-path choreographed saga settled in **`880 ms`**. All 6
+unmodified Python verification scripts, Debezium CDC, Prometheus (9/9 UP), and `kubeconform -strict`
+(44/44 valid) pass.

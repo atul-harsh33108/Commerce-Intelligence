@@ -2,7 +2,7 @@
 
 Operating manual for coding agents and multi-agent workflows working in this repository.
 
-> **Current Phase:** Phases 0–4 complete — all 9 Go services built/tested/image-built (`462.5 MB` total, `137.24 MiB` idle RAM), and `docker-compose.yml`, `scripts/dev-stack.ps1`, `.github/workflows/ci.yml`, `k8s/base/`, `deploy/`, `observability/prometheus.yml`, and Grafana panels 8–9 are all updated and validated (`kubeconform -strict`: 44/44 valid). Ready for Phase 5 full end-to-end verification (`smoke_test.py`, `saga_demo.py`, `cache_benchmark.py`, `measure_search_lag.py`, `show_trace.py`, CDC). Never modify `ecommerce-platform/`.
+> **Current Phase:** **Phases 0–5 COMPLETE** — Go 1.27 port (`ecommerce-platform-go/`) fully built, tested, containerized (`462.5 MB` total, `137.24 MiB` idle / `189.36 MiB` post-load RAM), wired into Compose/CI/K8s/deploy/observability (`kubeconform -strict`: 44/44 valid), and verified end-to-end against all 6 unmodified Python scripts, Debezium CDC, Prometheus (9/9 UP), and Zipkin. `ecommerce-platform/` remains untouched as the frozen Java reference and rollback baseline.
 
 ---
 
