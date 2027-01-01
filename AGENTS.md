@@ -2,7 +2,7 @@
 
 Operating manual for coding agents and multi-agent workflows working in this repository.
 
-> **Current Phase:** Phases 0, 1 & 2 complete (`config-server`, `discovery-server`, `api-gateway`, `user-service`, `catalog-service`, `search-service` built, live-integration-tested, race-tested in Docker, image-built, and 6-service live-smoke-tested). Ready for Phase 3 (`inventory-service`, `order-service`, `payment-service`). Never modify `ecommerce-platform/`.
+> **Current Phase:** Phases 0, 1, 2 & 3 complete — **all 9 Go services** built, live-integration-tested, race-tested in Docker, image-built (`462.5 MB` total), and verified end-to-end across both happy-path and compensation sagas (`137.24 MiB` total idle RAM). Ready for Phase 4 (`docker-compose.yml`, `scripts/dev-stack.ps1`, `.github/workflows/ci.yml`, `k8s/base/`, `deploy/`, Grafana panels 8–9). Never modify `ecommerce-platform/`.
 
 ---
 
@@ -13,7 +13,7 @@ Commerce Intelligence is an e-commerce microservices platform paired with a Debe
 | Directory | Status | Purpose |
 |---|---|---|
 | `ecommerce-platform/` | **Frozen Java reference** | Original 9 Spring Boot 3.5.16 / Java 21 services (167 files, ~10.45K LOC) + `config-repo/`. **Do not delete or modify** during or after the Go port — it stays as a read-only reference and rollback baseline. |
-| `ecommerce-platform-go/` | **Active primary Go workspace** | Go 1.27 port (Phases 0–2 complete: `go.work`, `Dockerfile`, `config-repo/`, `config-server`, `discovery-server`, `api-gateway`, `user-service`, `catalog-service`, `search-service`). Phase 3 adds `inventory-service`, `order-service`, `payment-service`; Phase 4 updates `docker-compose.yml`, `scripts/dev-stack.ps1`, `.github/workflows/ci.yml`, `k8s/base/`, and `deploy/`. |
+| `ecommerce-platform-go/` | **Active primary Go workspace** | Go 1.27 port (Phases 0–3 complete: `go.work`, `Dockerfile`, `config-repo/`, and all 9 independent service modules). Phase 4 updates `docker-compose.yml`, `scripts/dev-stack.ps1`, `.github/workflows/ci.yml`, `k8s/base/`, and `deploy/`. |
 | `warehouse/` | Active (unchanged) | MySQL 8 star schema DDL (`01_dw.sql`–`03_meta_and_grants.sql`) and Python CDC sink (`etl/cdc_sink.py`). |
 | `agent/` | Active (unchanged) | Python FastAPI + LangGraph NL→SQL service (`backend/`) and stdio MCP server (`mcp_server/server.py`). `agent/frontend/` is legacy upstream UI. |
 | `frontend/` | Active (unchanged) | React 19 + Vite 7 storefront; communicates exclusively through `api-gateway` on `:8080` (no Vite proxy). |

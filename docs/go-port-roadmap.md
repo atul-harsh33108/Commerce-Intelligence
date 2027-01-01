@@ -4,21 +4,24 @@ Phased, multi-agent execution plan for porting all 9 services from `ecommerce-pl
 Java reference) to `ecommerce-platform-go/` (new primary Go runtime), using the local Docker Engine
 for verification at every milestone.
 
-> **Current status:** **Phases 0, 1 & 2 COMPLETE** (`config-server`, `discovery-server`, `api-gateway`, `user-service`, `catalog-service`, and `search-service` built, live-integration-tested, race-tested in Docker, image-built, and 6-service live-smoke-tested). Next: Phase 3 (`inventory-service`, `order-service`, `payment-service`).
+> **Current status:** **Phases 0–3 COMPLETE** — all 9 Go services built, live-integration-tested, race-tested in Docker, image-built, and verified end-to-end across both happy-path (`PENDING → CONFIRMED`) and compensation (`PENDING → AWAITING_PAYMENT → CANCELED`) sagas. Next: Phase 4 (Compose, `dev-stack.ps1`, CI, K8s, Deploy, Grafana panels 8–9).
 
-### Measured Results (Phases 0–2, 2027-01-01)
+### Measured Results (Phases 0–3, 2027-01-01)
 
-| Service | Docker Image (`:go-local`) | Idle Container RAM | `go vet` | `go test -race` (Docker) | Live Integration |
+| Service | Docker Image (`:go-local`) | Idle Container RAM | `go vet` | `go test -race` (Docker) | Live Verification |
 |---|---:|---:|---|---|---|
-| `config-server` | `46.7 MB` | `6.05 MiB` | PASS | PASS (0 races) | Smoke OK (`:8888`) |
-| `discovery-server` | `44.5 MB` | `5.39 MiB` | PASS | PASS (0 races) | Smoke OK (`:8761`) |
-| `api-gateway` | `44.3 MB` | `4.72 MiB` | PASS | PASS (0 races, incl. live Redis) | Smoke OK (`:8080`/`:9090`) |
-| `user-service` | `51.0 MB` | `8.59 MiB` | PASS | PASS (0 races) | Postgres + `create_admin.py` OK |
-| `catalog-service` | `58.7 MB` | `9.79 MiB` | PASS | PASS (0 races) | 13/13 API + Redis + Kafka outbox OK |
-| `search-service` | `55.4 MB` | `6.92 MiB` | PASS | PASS (0 races) | ES + Kafka DLT OK |
-| **Total (6 services)** | **`300.6 MB`** | **`41.46 MiB`** | — | — | 6-service E2E smoke OK |
+| `config-server` | `46.7 MB` | `21.42 MiB` | PASS | PASS (0 races) | Smoke OK (`:8888`) |
+| `discovery-server` | `44.5 MB` | `18.54 MiB` | PASS | PASS (0 races) | 7/7 clients registered (`:8761`) |
+| `api-gateway` | `44.3 MB` | `19.56 MiB` | PASS | PASS (0 races, live Redis) | Smoke OK (`:8080`/`:9090`) |
+| `user-service` | `51.0 MB` | `22.25 MiB` | PASS | PASS (0 races) | Postgres + `create_admin.py` OK |
+| `catalog-service` | `58.7 MB` | `10.61 MiB` | PASS | PASS (0 races) | 13/13 API + Redis + Kafka outbox OK |
+| `inventory-service` | `53.9 MB` | `12.68 MiB` | PASS | PASS (unit pkgs; live host PASS) | Zero-oversell + savepoint + DLT OK |
+| `order-service` | `54.1 MB` | `15.50 MiB` | PASS | PASS (0 races, live DB) | 8/8 OutboxAtomicity + CB + Zipkin span OK |
+| `payment-service` | `53.9 MB` | `10.86 MiB` | PASS | PASS (0 races, live DB+Kafka) | Idempotency + race + refund + DLT OK |
+| `search-service` | `55.4 MB` | `5.82 MiB` | PASS | PASS (0 races) | ES + Kafka DLT OK |
+| **Total (9 services)** | **`462.5 MB`** | **`137.24 MiB`** | — | — | **Happy + Compensation Saga OK** |
 
-*Note: Host Windows `gcc` is 32-bit, so `go test -race` runs inside `golang:1.27-alpine` with `gcc musl-dev`. RAM figures are from the 6-service live Docker smoke run (`docker stats --no-stream`).*
+*Note: Host Windows `gcc` is 32-bit, so `go test -race` runs inside `golang:1.27-alpine` with `gcc musl-dev`. RAM figures are from the 9-service live Docker saga run (`docker stats --no-stream`), compared against Java's `9 × 768 MiB = 6,912 MiB` limits.*
 
 ---
 
