@@ -4,4 +4,7 @@ use (
 	./config-server
 	./discovery-server
 	./api-gateway
+	./user-service
+	./catalog-service
+	./search-service
 )
