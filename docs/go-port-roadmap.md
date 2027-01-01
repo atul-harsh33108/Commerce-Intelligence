@@ -4,7 +4,17 @@ Phased, multi-agent execution plan for porting all 9 services from `ecommerce-pl
 Java reference) to `ecommerce-platform-go/` (new primary Go runtime), using the local Docker Engine
 for verification at every milestone.
 
-> **Current status:** Planning & documentation complete. Porting has **not** started yet.
+> **Current status:** **Phase 0 & Phase 1 COMPLETE** (workspace, `Dockerfile`, `config-repo/`, `config-server`, `discovery-server`, and `api-gateway` built, race-tested in Docker, and live-smoke-tested). Next: Phase 2 (`user-service`, `catalog-service`, `search-service`).
+
+### Phase 0 & Phase 1 Measured Results (2027-01-01)
+
+| Service | Docker Image (`:go-local`) | Idle Container RAM | `go vet` | `go test -race` (Docker) |
+|---|---:|---:|---|---|
+| `config-server` | `46.7 MB` | `6.93 MiB` | PASS | PASS (0 races) |
+| `discovery-server` | `44.5 MB` | `5.66 MiB` | PASS | PASS (0 races) |
+| `api-gateway` | `44.3 MB` | `4.90 MiB` | PASS | PASS (0 races, incl. live Redis) |
+
+*Note: Host Windows `gcc` is 32-bit, so `go test -race` runs inside `golang:1.27-alpine` with `gcc musl-dev`.*
 
 ---
 

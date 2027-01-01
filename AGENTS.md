@@ -2,7 +2,7 @@
 
 Operating manual for coding agents and multi-agent workflows working in this repository.
 
-> **Current Phase:** Pre-port documentation. The Go port has **not** started yet. Do not create `ecommerce-platform-go/` or modify existing runtime configs until the user initiates porting.
+> **Current Phase:** Phase 0 & Phase 1 complete (`config-server`, `discovery-server`, and `api-gateway` built, race-tested in Docker, image-built, and live-smoke-tested). Ready for Phase 2 (`user-service`, `catalog-service`, `search-service`). Never modify `ecommerce-platform/`.
 
 ---
 
@@ -13,7 +13,7 @@ Commerce Intelligence is an e-commerce microservices platform paired with a Debe
 | Directory | Status | Purpose |
 |---|---|---|
 | `ecommerce-platform/` | **Frozen Java reference** | Original 9 Spring Boot 3.5.16 / Java 21 services (167 files, ~10.45K LOC) + `config-repo/`. **Do not delete or modify** during or after the Go port — it stays as a read-only reference and rollback baseline. |
-| `ecommerce-platform-go/` | **Planned primary runtime** | Target workspace for the Go 1.27 port (all 9 services + `go.work` + shared multi-stage `Dockerfile`). When porting completes, `docker-compose.yml`, `scripts/dev-stack.ps1`, `.github/workflows/ci.yml`, `k8s/base/`, and `deploy/` point here. |
+| `ecommerce-platform-go/` | **Active primary Go workspace** | Go 1.27 port (Phase 0 & 1 complete: `go.work`, `Dockerfile`, `config-repo/`, `config-server`, `discovery-server`, `api-gateway`). Phases 2–3 will add the 6 domain services; Phase 4 updates `docker-compose.yml`, `scripts/dev-stack.ps1`, `.github/workflows/ci.yml`, `k8s/base/`, and `deploy/`. |
 | `warehouse/` | Active (unchanged) | MySQL 8 star schema DDL (`01_dw.sql`–`03_meta_and_grants.sql`) and Python CDC sink (`etl/cdc_sink.py`). |
 | `agent/` | Active (unchanged) | Python FastAPI + LangGraph NL→SQL service (`backend/`) and stdio MCP server (`mcp_server/server.py`). `agent/frontend/` is legacy upstream UI. |
 | `frontend/` | Active (unchanged) | React 19 + Vite 7 storefront; communicates exclusively through `api-gateway` on `:8080` (no Vite proxy). |
